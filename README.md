@@ -1,12 +1,14 @@
-# Makbulut E-Ticaret Projesi Kurulum Rehberi
+# Şentürk Kutu E-Ticaret Projesi Kurulum Rehberi
 
-Bu rehber, projeyi sıfırdan kurmak ve çalıştırmak isteyen herkes için adım adım yol haritası sunar. Tüm adımlar hem backend (Medusa) hem de frontend (Next.js Storefront) için geçerlidir.
+Bu rehber, **Şentürk Kutu** projesini sıfırdan kurmak ve çalıştırmak isteyen herkes için adım adım yol haritası sunar. Tüm adımlar hem backend (Medusa) hem de frontend (Next.js Storefront) için geçerlidir.
+
+**Proje:** Şentürk Kutu - Karton ve Kutu Ürünleri E-Ticaret Platformu
 
 ---
 
 ## 1. Gereksinimler
 - Docker & Docker Compose
-- Node.js (>=18)
+- Node.js (>=20)
 - Yarn veya npm
 
 ---
@@ -30,26 +32,26 @@ Bu komut, `docker-compose.yml` dosyasındaki PostgreSQL servisini başlatır.
 Backend dizinine girip örnek environment dosyasını kopyalayın:
 
 ```bash
-cd makbulut-ecommerce-backend
+cd senturk-kutu-ecommerce-backend
 cp .env.template .env
 ```
 
 > **Not:** `.env` dosyasındaki veritabanı bağlantı bilgileri Docker'daki PostgreSQL ile uyumlu olmalı. Örnek:
 > 
 > ```env
->      DATABASE_URL=postgres://postgres:postgres@localhost:5432/medusa
-     STORE_CORS=http://localhost:8000
-     ADMIN_CORS=http://localhost:7000
-     AUTH_CORS=http://localhost:7000,http://localhost:8000
-     JWT_SECRET=supersecret
-     COOKIE_SECRET=supersecret
-     STOCK_LOCATION_DATABASE_URL=postgres://postgres:postgres@localhost:5432/medusa
-     INVENTORY_DATABASE_URL=postgres://postgres:postgres@localhost:5432/medusa
-     SALES_CHANNEL_DATABASE_URL=postgres://postgres:postgres@localhost:5432/medusa
-     PRODUCT_DATABASE_URL=postgres://postgres:postgres@localhost:5432/medusa
-     REGION_DATABASE_URL=postgres://postgres:postgres@localhost:5432/medusa
-     USER_DATABASE_URL=postgres://postgres:postgres@localhost:5432/medusa
-> ````
+> DATABASE_URL=postgres://postgres:postgres@localhost:5432/medusa
+> STORE_CORS=http://localhost:8000
+> ADMIN_CORS=http://localhost:7000
+> AUTH_CORS=http://localhost:7000,http://localhost:8000
+> JWT_SECRET=supersecret
+> COOKIE_SECRET=supersecret
+> STOCK_LOCATION_DATABASE_URL=postgres://postgres:postgres@localhost:5432/medusa
+> INVENTORY_DATABASE_URL=postgres://postgres:postgres@localhost:5432/medusa
+> SALES_CHANNEL_DATABASE_URL=postgres://postgres:postgres@localhost:5432/medusa
+> PRODUCT_DATABASE_URL=postgres://postgres:postgres@localhost:5432/medusa
+> REGION_DATABASE_URL=postgres://postgres:postgres@localhost:5432/medusa
+> USER_DATABASE_URL=postgres://postgres:postgres@localhost:5432/medusa
+> ```
 
 ### 3.2. Bağımlılıkları Kur
 
@@ -80,9 +82,9 @@ npx medusa exec src/scripts/seed.ts
 Seed scripti ile otomatik olarak bir admin kullanıcı oluşturulur. Eğer elle eklemek isterseniz:
 
 ```bash
-yarn medusa user -e admin@makbulut.com -p admin123
+yarn medusa user -e admin@senturk-kutu.com -p admin123
 # veya
-npx medusa user -e admin@makbulut.com -p admin123
+npx medusa user -e admin@senturk-kutu.com -p admin123
 ```
 
 ### 3.6. Backend'i Başlat
@@ -108,7 +110,7 @@ Admin panelde oturum açtıktan sonra, "Settings > API Keys" bölümünden yeni 
 Storefront dizinine girip örnek environment dosyasını kopyalayın:
 
 ```bash
-cd ../makbulut-ecommerce-storefront
+cd ../senturk-kutu-ecommerce-storefront
 cp .env.template .env.local
 ```
 
@@ -141,8 +143,8 @@ npm run dev
 ## 6. Giriş ve Test
 
 - Admin panel: [http://localhost:9000/app](http://localhost:9000/app)
-- Storefront: [http://localhost:3000](http://localhost:3000)
-- Admin kullanıcı: `admin@makbulut.com` / `sifre123` (veya seed'de belirttiğiniz şifre)
+- Storefront: [http://localhost:8000](http://localhost:8000)
+- Admin kullanıcı: `admin@senturk-kutu.com` / `sifre123` (veya seed'de belirttiğiniz şifre)
 
 ---
 
