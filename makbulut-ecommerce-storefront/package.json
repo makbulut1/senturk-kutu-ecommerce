@@ -1,9 +1,9 @@
 {
-  "name": "makbulut-ecommerce-storefront",
+  "name": "senturk-kutu-ecommerce-storefront",
   "version": "1.0.3",
   "private": true,
-  "author": "Makbulut (https://makbulut.com)",
-  "description": "Makbulut Store - Next.js Storefront for Medusa V2",
+  "author": "Şentürk Kutu (https://senturk-kutu.com)",
+  "description": "Şentürk Kutu Store - Next.js Storefront for Medusa V2",
   "keywords": [
     "medusa-storefront"
   ],

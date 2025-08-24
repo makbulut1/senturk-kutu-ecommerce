@@ -1,8 +1,8 @@
 {
-  "name": "makbulut-ecommerce",
+  "name": "senturk-kutu-ecommerce",
   "version": "0.0.1",
-  "description": "Makbulut Store - Medusa tabanlı e-ticaret platformu.",
-  "author": "Makbulut (https://makbulut.com)",
+  "description": "Şentürk Kutu Store - Medusa tabanlı e-ticaret platformu.",
+  "author": "Şentürk Kutu (https://senturk-kutu.com)",
   "license": "MIT",
   "keywords": [
     "sqlite",
