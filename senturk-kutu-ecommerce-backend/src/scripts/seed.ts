@@ -5,12 +5,21 @@ import {
 } from "@medusajs/framework/utils";
 import {
   updateStoresWorkflow,
+  linkSalesChannelsToApiKeyWorkflow,
+  createRegionsWorkflow,
+  createTaxRegionsWorkflow,
+  createUsersWorkflow,
 } from "@medusajs/medusa/core-flows";
+import * as shell from "child_process";
 
 export default async function seedSenturkKutuData({ container }: ExecArgs) {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER);
   const salesChannelModuleService = container.resolve(Modules.SALES_CHANNEL);
   const storeModuleService = container.resolve(Modules.STORE);
+  const apiKeyModuleService = container.resolve(Modules.API_KEY);
+  const regionModuleService = container.resolve(Modules.REGION);
+  const userModuleService = container.resolve(Modules.USER);
+  const taxModuleService = container.resolve(Modules.TAX);
 
   logger.info("🔄 Şentürk Kutu kapsamlı seed başlatılıyor...");
 
@@ -68,12 +77,121 @@ export default async function seedSenturkKutuData({ container }: ExecArgs) {
       },
     });
 
-    logger.info("✅ Şentürk Kutu kapsamlı verileri hazır!");
-    logger.info("🏪 Store Adı: Şentürk Kutu E-Ticaret");
-    logger.info("🏪 Store ID:", store.id);
-    logger.info("📢 Satış Kanalı:", defaultSalesChannel[0] ? defaultSalesChannel[0].name : "Bulunamadı");
-    logger.info("🌍 Bölge: Mevcut bölge kullanılıyor (TR zaten atanmış)");
-    logger.info("💰 KDV Oranı: %18 (varsayılan)");
+    // Admin kullanıcısı kontrolü ve oluşturma
+    logger.info("👤 Admin kullanıcısı oluşturuluyor...");
+    
+    // Synchronous shell execution to create user with password
+    try {
+      shell.execSync("yarn medusa user -e admin@senturk-kutu.com -p admin123", { stdio: 'inherit' });
+      logger.info("✅ Admin kullanıcısı oluşturuldu!");
+    } catch (error) {
+      logger.info("⚠️ User creation failed, trying to create without password...");
+      
+      // Fallback: create user without password
+      const [existingUser] = await userModuleService.listUsers({ email: "admin@senturk-kutu.com" });
+      if (!existingUser) {
+        await userModuleService.createUsers([{
+          email: "admin@senturk-kutu.com",
+          first_name: "Şentürk",
+          last_name: "Kutu",
+        }]);
+        logger.info("✅ Admin kullanıcısı oluşturuldu (password olmadan)!");
+        logger.info("💡 Şifre ayarlamak için: yarn medusa user -e admin@senturk-kutu.com -p admin123");
+      }
+    }
+
+    const [user] = await userModuleService.listUsers({ email: "admin@senturk-kutu.com" });
+    logger.info(`👤 User found: ${user ? user.email : 'Not found'}`);
+
+    // 1. Önce Regions oluşturma
+    logger.info("🌍 Regions oluşturuluyor...");
+    const [region] = await regionModuleService.listRegions({ name: "Türkiye" });
+    if (!region) {
+      await regionModuleService.createRegions([{
+        name: "Türkiye",
+        currency_code: "try",
+        countries: ["tr"],
+        payment_providers: ["pp_system_default"],
+      }]);
+      logger.info("✅ Türkiye region'ı oluşturuldu!");
+    } else {
+      logger.info("✅ Türkiye region'ı zaten mevcut!");
+    }
+
+    // Tax Regions oluşturma
+    // TODO: Fix workflow input format
+    // await createTaxRegionsWorkflow(container).run({
+    //   input: {
+    //     tax_regions: [
+    //       {
+    //         name: "TR %18 KDV",
+    //         region_id: "tr",
+    //         tax_rate: 18,
+    //       },
+    //     ],
+    //   },
+    // });
+    
+    // 2. Sonra API Key'i oluşturma
+    logger.info("🔑 API Key oluşturuluyor...");
+    
+    // User varsa onun ID'sini kullan, yoksa system kullan
+    const [apiKey] = await apiKeyModuleService.createApiKeys([{
+      title: "Şentürk Kutu API Key",
+      type: "publishable",
+      created_by: user ? user.id : "system",
+    }]);
+
+    logger.info("✅ API Key oluşturuldu!");
+    logger.info(`🔑 API Key ID: ${apiKey.id}`);
+    logger.info(`🔑 API Key Title: ${apiKey.title}`);
+    logger.info(`🔑 Created by: ${user ? user.email : "system"}`);
+
+    // 3. API Key'i satış kanalına bağla
+    logger.info("🔗 API Key'i satış kanalına bağlanıyor...");
+    await linkSalesChannelsToApiKeyWorkflow(container).run({
+      input: {
+        id: apiKey.id,
+        add: [defaultSalesChannel[0].id],
+      },
+    });
+    
+    logger.info("✅ API Key satış kanalına bağlandı!");
+
+    // 4. Tax Regions oluşturma
+    logger.info("💰 Tax Regions oluşturuluyor...");
+    
+    // Önce oluşturduğumuz region'ı tekrar al
+    const [turkeyRegion] = await regionModuleService.listRegions({ name: "Türkiye" });
+    
+    if (turkeyRegion) {
+      try {
+        // Tax region oluştur
+        const [taxRegion] = await taxModuleService.createTaxRegions([{
+          country_code: "tr",
+          province_code: null,
+          parent_id: null,
+          default_tax_rate: 18, // %18 KDV
+        }]);
+        
+        logger.info("✅ Türkiye için %18 KDV tax region'ı oluşturuldu!");
+        logger.info(`💰 Tax Region ID: ${taxRegion.id}`);
+        logger.info(`💰 Tax Rate: %${taxRegion.default_tax_rate}`);
+        
+        // Tax region'ları listele ve kontrol et
+        const taxRegions = await taxModuleService.listTaxRegions({ country_code: "tr" });
+        logger.info(`💰 Toplam TR tax region sayısı: ${taxRegions.length}`);
+      } catch (error) {
+        logger.info("⚠️ Tax region zaten mevcut veya oluşturulamadı");
+        logger.error("Tax region hatası:", error);
+        
+        // Mevcut tax region'ları kontrol et
+        const existingTaxRegions = await taxModuleService.listTaxRegions({ country_code: "tr" });
+        logger.info(`💰 Mevcut TR tax region sayısı: ${existingTaxRegions.length}`);
+      }
+    } else {
+      logger.info("⚠️ Türkiye region'ı bulunamadı, tax region oluşturulamadı");
+    }
     
     logger.info("💡 Şimdi admin panelden manuel olarak ürün ekleyebilirsiniz!");
     logger.info("💡 Kategoriler: Karton Kutular, Mukavva Kutular, Kutu Aksesuarları");
