@@ -11,6 +11,7 @@ import {
   createUsersWorkflow,
 } from "@medusajs/medusa/core-flows";
 import * as shell from "child_process";
+import { setupProduct } from "./seed/product-setup";
 
 export default async function seedSenturkKutuData({ container }: ExecArgs) {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER);
@@ -192,8 +193,14 @@ export default async function seedSenturkKutuData({ container }: ExecArgs) {
     } else {
       logger.info("⚠️ Türkiye region'ı bulunamadı, tax region oluşturulamadı");
     }
+
+    // ========================================
+    // 8. PRODUCT AYARLARI
+    // ========================================
+    logger.info("\n📦 8. Product ayarları yapılandırılıyor...");
+    await setupProduct({ container });
     
-    logger.info("💡 Şimdi admin panelden manuel olarak ürün ekleyebilirsiniz!");
+    logger.info("💡 Şimdi admin panelden ürünleri görüntüleyebilir ve düzenleyebilirsiniz!");
     logger.info("💡 Kategoriler: Karton Kutular, Mukavva Kutular, Kutu Aksesuarları");
     logger.info("💡 Örnek ürün: Karton Kutu 25x15x15 cm (15₺ - 23₺)");
     logger.info("💡 Store adı artık 'Şentürk Kutu E-Ticaret' olarak görünecek!");
