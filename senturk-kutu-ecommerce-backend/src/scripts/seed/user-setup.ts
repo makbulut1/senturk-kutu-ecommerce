@@ -16,7 +16,7 @@ export async function setupUser({ container }: ExecArgs) {
   const userModuleService = container.resolve(Modules.USER);
 
   logger.info("👤 Admin kullanıcısı oluşturuluyor...");
-  
+
   try {
     // Önce mevcut kullanıcıyı kontrol et
     const [existingUser] = await userModuleService.listUsers({
@@ -31,11 +31,11 @@ export async function setupUser({ container }: ExecArgs) {
 
     // Synchronous shell execution to create user with password
     try {
-      shell.execSync("yarn medusa user -e admin@senturk-kutu.com -p admin123", { stdio: 'inherit' });
+      shell.execSync("npx medusa user -e admin@senturk-kutu.com -p admin123", { stdio: 'inherit' });
       logger.info("✅ Admin kullanıcısı oluşturuldu!");
     } catch (error) {
       logger.info("⚠️ User creation failed, trying to create without password...");
-      
+
       // Fallback: şifre olmadan kullanıcı oluştur
       const [newUser] = await userModuleService.createUsers([{
         email: "admin@senturk-kutu.com",
@@ -51,7 +51,7 @@ export async function setupUser({ container }: ExecArgs) {
     const [user] = await userModuleService.listUsers({
       email: "admin@senturk-kutu.com",
     });
-    
+
     logger.info(`👤 User found: ${user.email}`);
     return user;
   } catch (error) {
