@@ -72,9 +72,9 @@ npx medusa db:migrate
 ### 3.4. Seed (Demo Veri Yükleme)
 
 ```bash
-yarn medusa exec src/scripts/seed.ts
+yarn medusa exec src/scripts/senturk-kutu-seed/seed.ts
 # veya
-npx medusa exec src/scripts/seed.ts
+npx medusa exec src/scripts/senturk-kutu-seed/seed.ts
 ```
 
 ### 3.5. Admin Kullanıcı Oluşturma

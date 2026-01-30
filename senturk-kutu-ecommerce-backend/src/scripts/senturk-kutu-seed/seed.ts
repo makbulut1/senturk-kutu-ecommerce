@@ -10,6 +10,7 @@ import { setupUser } from "./seed/user-setup";
 import { setupApiKey } from "./seed/api-key-setup";
 import { setupRegion } from "./seed/region-setup";
 import { setupProduct } from "./seed/product-setup";
+import { setupShipping } from "./seed/setup-shipping";
 
 /**
  * ŞENTüRK KUTU - Ana Seed Fonksiyonu
@@ -21,6 +22,7 @@ import { setupProduct } from "./seed/product-setup";
  * 4. API Key oluşturma ve bağlama
  * 5. Region ve tax ayarları
  * 6. Ürün kategorileri ve örnek ürünler
+ * 7. Lojistik ayarları
  */
 export default async function seedSenturkKutuData({ container }: ExecArgs) {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER);
@@ -59,9 +61,19 @@ export default async function seedSenturkKutuData({ container }: ExecArgs) {
     // ========================================
     logger.info("\n📦 Ürün ayarları yapılandırılıyor...");
     const productResult = await setupProduct({ container, args: [] });
-    
+
     // ========================================
-    // 7. BAŞARI RAPORU
+    // 7. LOJİSTİK AYARLARI
+    // ========================================
+    logger.info("\n🚚 Lojistik ayarları yapılandırılıyor...");
+    // container: MedusaContainer,
+    // storeId: string,
+    // salesChannelId: string,
+    // regionId: string
+    const shippingResult = await setupShipping({ container, storeId: store.id, salesChannelId: salesChannel.id, regionId: region.id });
+
+    // ========================================
+    // 8. BAŞARI RAPORU
     // ========================================
     logger.info("\n🎉 Şentürk Kutu seed işlemi başarıyla tamamlandı!");
     logger.info("=".repeat(60));
@@ -78,7 +90,7 @@ export default async function seedSenturkKutuData({ container }: ExecArgs) {
     logger.info("💻 Admin Panel: http://localhost:7001");
     logger.info("🛍️ Storefront: http://localhost:3000");
     logger.info("💡 Ürün resimleri admin panelden yüklenebilir!");
-    
+
   } catch (error) {
     logger.error("❌ Seed hatası:", error);
     logger.info("💡 Hata oluştu ama temel sistem çalışıyor olabilir");

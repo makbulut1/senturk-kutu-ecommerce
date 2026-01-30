@@ -73,9 +73,9 @@ Medusa altyapısı ile geliştirilmiş, ölçeklenebilir ve özelleştirilebilir
      ```
    - Seed with sample data:
      ```bash
-    yarn medusa exec src/scripts/seed.ts
+    yarn medusa exec ./src/scripts/senturk-kutu-seed/seed.ts
      # or
-    npx medusa exec src/scripts/seed.ts
+    npx medusa exec ./src/scripts/senturk-kutu-seed/seed.ts
      ```
    - (Optional) Create admin user manually:
      ```bash
