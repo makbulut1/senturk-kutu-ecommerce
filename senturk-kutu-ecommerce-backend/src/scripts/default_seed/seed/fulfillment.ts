@@ -64,9 +64,10 @@ export async function setupStockAndFulfillment(
   // 5. Setup Fulfillment Sets (Zones and Geo Zones)
   logger.info('Creating fulfillment sets...');
   const fulfillmentSets = await fulfillmentModuleService.createFulfillmentSets(
-    SeedData.FULFILLMENT_SETS,
+    SeedData.FULFILLMENT_SETS as any,
   );
   const fulfillmentSet = fulfillmentSets[0];
+
 
   // Link fulfillment set to stock location
   await link.create({

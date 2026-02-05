@@ -1,0 +1,49 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: medusa-db-app
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: medusa
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  medusa:
+    build: .
+    container_name: medusa-backend-app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "9000:9000"
+    environment:
+      - NODE_ENV=development
+      - DATABASE_URL=postgres://postgres:postgres@postgres:5432/medusa?sslmode=disable
+      - PGSSLMODE=disable
+      - STORE_CORS=http://localhost:8000
+      - ADMIN_CORS=http://localhost:7000
+      - AUTH_CORS=http://localhost:7000,http://localhost:8000
+      - JWT_SECRET=supersecret
+      - COOKIE_SECRET=supersecret
+      - REDIS_URL=redis://redis:6379
+      # Database URLs for specific modules
+      - STOCK_LOCATION_DATABASE_URL=postgres://postgres:postgres@postgres:5432/medusa?sslmode=disable
+      - INVENTORY_DATABASE_URL=postgres://postgres:postgres@postgres:5432/medusa?sslmode=disable
+      - SALES_CHANNEL_DATABASE_URL=postgres://postgres:postgres@postgres:5432/medusa?sslmode=disable
+      - PRODUCT_DATABASE_URL=postgres://postgres:postgres@postgres:5432/medusa?sslmode=disable
+      - REGION_DATABASE_URL=postgres://postgres:postgres@postgres:5432/medusa?sslmode=disable
+      - USER_DATABASE_URL=postgres://postgres:postgres@postgres:5432/medusa?sslmode=disable
+
+
+
+  redis:
+    image: redis:7-alpine
+    container_name: medusa-redis-app
+    ports:
+      - "6379:6379"

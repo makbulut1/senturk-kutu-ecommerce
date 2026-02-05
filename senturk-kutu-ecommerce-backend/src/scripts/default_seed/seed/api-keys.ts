@@ -1,10 +1,9 @@
 import { MedusaContainer } from '@medusajs/framework/types';
-import { ContainerRegistrationKeys } from '@medusajs/framework/utils';
+import { ContainerRegistrationKeys, ApiKeyType } from '@medusajs/framework/utils';
 import {
   createApiKeysWorkflow,
   linkSalesChannelsToApiKeyWorkflow,
 } from '@medusajs/medusa/core-flows';
-import { ApiKey } from '../../../.medusa/types/query-entry-points';
 
 /**
  * Sets up publishable API keys and links them to the default sales channel.
@@ -23,20 +22,20 @@ export async function setupApiKeys(container: MedusaContainer, salesChannelId: s
   const { data: apiKeys } = await query.graph({
     entity: 'api_key',
     fields: ['id'],
-    filters: { type: 'publishable' },
+    filters: { type: 'publishable' } as any,
   });
 
-  let publishableApiKey = apiKeys?.[0] as ApiKey;
+  let publishableApiKey: any = apiKeys?.[0];
 
   // 2. Create if not exists
   if (!publishableApiKey) {
     logger.info('Creating new publishable API key for Webshop...');
     const { result } = await createApiKeysWorkflow(container).run({
       input: {
-        api_keys: [{ title: 'Webshop', type: 'publishable', created_by: '' }],
+        api_keys: [{ title: 'Webshop', type: 'publishable', created_by: '' }] as any,
       },
     });
-    publishableApiKey = result[0] as ApiKey;
+    publishableApiKey = result[0];
   }
 
   // 3. Link Sales Channel to API Key
@@ -46,3 +45,5 @@ export async function setupApiKeys(container: MedusaContainer, salesChannelId: s
 
   return publishableApiKey;
 }
+
+
