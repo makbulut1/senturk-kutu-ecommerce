@@ -57,20 +57,16 @@ export default async function seedSenturkKutuData({ container }: ExecArgs) {
     const region = await setupRegion({ container, args: [] });
 
     // ========================================
-    // 6. ÜRÜN AYARLARI
+    // 6. LOJİSTİK AYARLARI
+    // ========================================
+    logger.info("\n🚚 Lojistik ayarları yapılandırılıyor...");
+    const shippingResult = await setupShipping({ container, storeId: store.id, salesChannelId: salesChannel.id, regionId: region.id });
+
+    // ========================================
+    // 7. ÜRÜN AYARLARI
     // ========================================
     logger.info("\n📦 Ürün ayarları yapılandırılıyor...");
     const productResult = await setupProduct({ container, args: [] });
-
-    // ========================================
-    // 7. LOJİSTİK AYARLARI
-    // ========================================
-    logger.info("\n🚚 Lojistik ayarları yapılandırılıyor...");
-    // container: MedusaContainer,
-    // storeId: string,
-    // salesChannelId: string,
-    // regionId: string
-    const shippingResult = await setupShipping({ container, storeId: store.id, salesChannelId: salesChannel.id, regionId: region.id });
 
     // ========================================
     // 8. BAŞARI RAPORU

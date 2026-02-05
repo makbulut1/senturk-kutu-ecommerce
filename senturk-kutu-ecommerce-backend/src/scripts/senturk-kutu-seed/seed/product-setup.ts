@@ -6,13 +6,8 @@ import {
 } from "@medusajs/framework/utils";
 import {
   createInventoryItemsWorkflow,
-  createStockLocationsWorkflow,
   createInventoryLevelsWorkflow,
   createProductsWorkflow,
-  createShippingProfilesWorkflow,
-  createShippingOptionsWorkflow,
-  linkSalesChannelsToStockLocationWorkflow,
-  updateStoresWorkflow,
 } from "@medusajs/medusa/core-flows";
 
 export async function setupProduct({ container }: ExecArgs) {
@@ -36,122 +31,22 @@ export async function setupProduct({ container }: ExecArgs) {
       return;
     }
 
-    // 2. STOCK LOCATION (DEPO) AYARLARI
-    logger.info("🏢 Depo ayarları yapılandırılıyor...");
+    // 2. STOCK LOCATION (DEPO) KONTROLÜ
+    logger.info("🏢 Depo kontrol ediliyor...");
     const stockLocationModuleService = container.resolve(Modules.STOCK_LOCATION);
-    let [stockLocation] = await stockLocationModuleService.listStockLocations({
-      name: "Ana Depo",
+    const [stockLocation] = await stockLocationModuleService.listStockLocations({
+      name: "Şentürk Kutu Depo",
     });
 
     if (!stockLocation) {
-      const { result } = await createStockLocationsWorkflow(container).run({
-        input: {
-          locations: [{ name: "Ana Depo" }],
-        },
-      });
-      stockLocation = result[0];
-      logger.info("✅ 'Ana Depo' oluşturuldu!");
+      throw new Error("❌ 'Şentürk Kutu Depo' bulunamadı! Lojistik ayarları önce çalıştırılmalıdır.");
     }
 
-    // Depoyu Mağazaya Varsayılan Olarak Ata
-    await updateStoresWorkflow(container).run({
-      input: {
-        selector: { id: store.id },
-        update: { default_location_id: stockLocation.id },
-      },
-    });
-
-    // Depoyu Satış Kanalına Bağla (Kritik: Availability için)
-    await linkSalesChannelsToStockLocationWorkflow(container).run({
-      input: {
-        id: stockLocation.id,
-        add: [salesChannel.id],
-      },
-    });
-    logger.info("✅ Depo Satış Kanalına bağlandı.");
-
-    // 3. SHIPPING PROFILE VE FULFILLMENT SET (KARGO AYARLARI)
-    logger.info("🚚 Kargo ayarları yapılandırılıyor...");
-
-    // Shipping Profile
+    // 3. SHIPPING PROFILE
     const shippingProfiles = await fulfillmentModuleService.listShippingProfiles({ type: "default" });
-    let shippingProfile = shippingProfiles[0];
+    const shippingProfile = shippingProfiles[0];
     if (!shippingProfile) {
-      const { result } = await createShippingProfilesWorkflow(container).run({
-        input: { data: [{ name: "Default Shipping Profile", type: "default" }] },
-      });
-      shippingProfile = result[0];
-    }
-
-    // Fulfillment Set - Depo bağlantısı
-    const fulfillmentSets = await fulfillmentModuleService.listFulfillmentSets({ name: "Ana Depo Teslimat" });
-    let fulfillmentSet = fulfillmentSets[0];
-    if (!fulfillmentSet) {
-      fulfillmentSet = await fulfillmentModuleService.createFulfillmentSets({
-        name: "Ana Depo Teslimat",
-        type: "shipping",
-        service_zones: [
-          {
-            name: "Türkiye Bölgesi",
-            geo_zones: [{ country_code: "tr", type: "country" }],
-          },
-        ],
-      });
-    }
-
-    // Link Stock Location to Fulfillment Set and Provider
-    const remoteLink = container.resolve("remoteLink");
-
-    // Link Stock Location to Provider
-    try {
-      await remoteLink.create({
-        [Modules.STOCK_LOCATION]: { stock_location_id: stockLocation.id },
-        [Modules.FULFILLMENT]: { fulfillment_provider_id: "manual_manual" },
-      });
-    } catch (e) { }
-
-    // Link Stock Location to Fulfillment Set
-    try {
-      await remoteLink.create({
-        [Modules.STOCK_LOCATION]: { stock_location_id: stockLocation.id },
-        [Modules.FULFILLMENT]: { fulfillment_set_id: fulfillmentSet.id },
-      });
-    } catch (e) { }
-
-    // Shipping Option (Kargo Seçeneği)
-    const shippingOptions = await fulfillmentModuleService.listShippingOptions({ name: "Standart Kargo" });
-    if (!shippingOptions.length) {
-      // Re-fetch fulfillmentSet with service_zones to be sure
-      const remoteQuery = container.resolve(ContainerRegistrationKeys.REMOTE_QUERY);
-      const [fullFulfillmentSet] = await remoteQuery({
-        fulfillment_set: {
-          fields: ["id", "name", "service_zones.id", "service_zones.name"],
-          __args: { id: [fulfillmentSet.id] }
-        }
-      });
-
-      if (fullFulfillmentSet?.service_zones?.length) {
-        await createShippingOptionsWorkflow(container).run({
-          input: [
-            {
-              name: "Standart Kargo",
-              price_type: "flat",
-              provider_id: "manual_manual",
-              service_zone_id: fullFulfillmentSet.service_zones[0].id,
-              shipping_profile_id: shippingProfile.id,
-              type: { label: "Standart", description: "2-3 iş günü içinde teslim", code: "standart" },
-              prices: [{ currency_code: "try", amount: 2000 }], // 20 TL
-              rules: [
-                { attribute: "enabled_in_store", value: "true", operator: "eq" },
-                { attribute: "is_return", value: "false", operator: "eq" },
-              ],
-            },
-          ],
-        });
-        logger.info("✅ Standart Kargo seçeneği oluşturuldu.");
-      } else {
-        logger.warn("⚠️ Fulfillment Set için Service Zone bulunamadı, kargo seçeneği atlanıyor.");
-      }
+      throw new Error("❌ Shipping Profile bulunamadı!");
     }
 
     // 4. KATEGORİLER
@@ -162,7 +57,7 @@ export async function setupProduct({ container }: ExecArgs) {
       { name: "Kutu Aksesuarları", handle: "kutu-aksesuarlari" },
     ];
 
-    const createdCategories = [];
+    const createdCategories: any[] = [];
     for (const cat of categoryData) {
       const [existing] = await productModuleService.listProductCategories({ handle: cat.handle });
       if (!existing) {
@@ -271,7 +166,7 @@ export async function setupProduct({ container }: ExecArgs) {
 
         // 6. ENVANTER VE STOK SEVİYESİ
         const inventoryModuleService = container.resolve(Modules.INVENTORY);
-        let [inventoryItem] = await inventoryModuleService.listInventoryItems({ sku: variant.sku });
+        let [inventoryItem] = await inventoryModuleService.listInventoryItems({ sku: variant.sku as string });
 
         if (!inventoryItem) {
           const { result: inventoryItems } = await createInventoryItemsWorkflow(container).run({
