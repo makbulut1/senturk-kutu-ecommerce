@@ -1,61 +1,60 @@
-import { ExecArgs } from "@medusajs/framework/types";
-import {
-  ContainerRegistrationKeys,
-  Modules,
-} from "@medusajs/framework/utils";
-import * as shell from "child_process";
+import { ExecArgs as _ExecArgs } from '@medusajs/framework/types';
+import { ContainerRegistrationKeys, Modules } from '@medusajs/framework/utils';
+import * as shell from 'child_process';
 
 /**
- * Admin kullanıcısı ayarlarını yapılandırır
- * - admin@senturk-kutu.com kullanıcısını oluşturur
- * - Şifre: admin123
- * - Eğer kullanıcı zaten varsa, mevcut kullanıcıyı döndürür
+ * Configures Admin user settings
+ * - Creates admin@senturk-kutu.com user
+ * - Password: admin123
+ * - If user already exists, returns the existing user
  */
-export async function setupUser({ container }: ExecArgs) {
+export async function setupUser({ container }: _ExecArgs) {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER);
   const userModuleService = container.resolve(Modules.USER);
 
-  logger.info("👤 Admin kullanıcısı oluşturuluyor...");
+  logger.info('👤 Creating admin user...');
 
   try {
-    // Önce mevcut kullanıcıyı kontrol et
+    // Check for existing user first
     const [existingUser] = await userModuleService.listUsers({
-      email: "admin@senturk-kutu.com",
+      email: 'admin@senturk-kutu.com',
     });
 
     if (existingUser) {
-      logger.info("✅ Admin kullanıcısı zaten mevcut!");
+      logger.info('✅ Admin user already exists!');
       logger.info(`👤 User found: ${existingUser.email}`);
       return existingUser;
     }
 
     // Synchronous shell execution to create user with password
     try {
-      shell.execSync("npx medusa user -e admin@senturk-kutu.com -p admin123", { stdio: 'inherit' });
-      logger.info("✅ Admin kullanıcısı oluşturuldu!");
-    } catch (error) {
-      logger.info("⚠️ User creation failed, trying to create without password...");
+      shell.execSync('npx medusa user -e admin@senturk-kutu.com -p admin123', { stdio: 'inherit' });
+      logger.info('✅ Admin user created!');
+    } catch {
+      logger.info('⚠️ User creation failed, trying to create without password...');
 
-      // Fallback: şifre olmadan kullanıcı oluştur
-      const [newUser] = await userModuleService.createUsers([{
-        email: "admin@senturk-kutu.com",
-        first_name: "Şentürk",
-        last_name: "Kutu",
-      }]);
-      logger.info("✅ Admin kullanıcısı oluşturuldu (password olmadan)!");
-      logger.info("💡 Şifre ayarlamak için: yarn medusa user --invite admin@senturk-kutu.com");
+      // Fallback: create user without password
+      const [newUser] = await userModuleService.createUsers([
+        {
+          email: 'admin@senturk-kutu.com',
+          first_name: 'Şentürk',
+          last_name: 'Kutu',
+        },
+      ]);
+      logger.info('✅ Admin user created (without password)!');
+      logger.info('💡 To set a password: yarn medusa user --invite admin@senturk-kutu.com');
       return newUser;
     }
 
-    // Oluşturulan kullanıcıyı getir
+    // Retrieve the created user
     const [user] = await userModuleService.listUsers({
-      email: "admin@senturk-kutu.com",
+      email: 'admin@senturk-kutu.com',
     });
 
     logger.info(`👤 User found: ${user.email}`);
     return user;
   } catch (error) {
-    logger.error("❌ User oluşturma hatası:", error);
+    logger.error('❌ User creation error:', error);
     throw error;
   }
 }

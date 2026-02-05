@@ -1,95 +1,101 @@
-import { ExecArgs } from "@medusajs/framework/types";
-import {
-  ContainerRegistrationKeys,
-} from "@medusajs/framework/utils";
+import { ExecArgs } from '@medusajs/framework/types';
+import { ContainerRegistrationKeys } from '@medusajs/framework/utils';
 
-// ŞENTüRK KUTU - Modüler setup fonksiyonları
-import { setupStore } from "./seed/store-setup";
-import { setupSalesChannel } from "./seed/sales-channel-setup";
-import { setupUser } from "./seed/user-setup";
-import { setupApiKey } from "./seed/api-key-setup";
-import { setupRegion } from "./seed/region-setup";
-import { setupProduct } from "./seed/product-setup";
-import { setupShipping } from "./seed/setup-shipping";
+// ŞENTÜRK KUTU - Modular setup functions
+import { setupStore } from './seed/store-setup';
+import { setupSalesChannel } from './seed/sales-channel-setup';
+import { setupUser } from './seed/user-setup';
+import { setupApiKey } from './seed/api-key-setup';
+import { setupRegion } from './seed/region-setup';
+import { setupProduct } from './seed/product-setup';
+import { setupShipping } from './seed/setup-shipping';
 
 /**
- * ŞENTüRK KUTU - Ana Seed Fonksiyonu
- * 
- * Bu fonksiyon Şentürk Kutu e-ticaret platformunun tüm temel verilerini oluşturur:
- * 1. Store ayarları (ad, para birimi)
- * 2. Satış kanalı oluşturma ve bağlama
- * 3. Admin kullanıcısı oluşturma
- * 4. API Key oluşturma ve bağlama
- * 5. Region ve tax ayarları
- * 6. Ürün kategorileri ve örnek ürünler
- * 7. Lojistik ayarları
+ * ŞENTÜRK KUTU - Main Seed Function
+ *
+ * This function creates all core data for the Şentürk Kutu e-commerce platform:
+ * 1. Store settings (name, currency)
+ * 2. Sales channel creation and linking
+ * 3. Admin user creation
+ * 4. API Key creation and linking
+ * 5. Region and tax settings
+ * 6. Product categories and sample products
+ * 7. Logistics settings
  */
 export default async function seedSenturkKutuData({ container }: ExecArgs) {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER);
 
-  logger.info("🔄 Şentürk Kutu kapsamlı seed başlatılıyor...");
-  logger.info("📋 İşlem sırası: Store → Sales Channel → User → API Key → Region → Products");
+  logger.info('🔄 Starting comprehensive Şentürk Kutu seed...');
+  logger.info(
+    '📋 Task order: Store → Sales Channel → User → API Key → Region → Shipping → Products',
+  );
 
   try {
     // ========================================
-    // 1. STORE AYARLARI
+    // 1. STORE SETTINGS
     // ========================================
     const store = await setupStore({ container, args: [] });
 
     // ========================================
-    // 2. SATIŞ KANALI AYARLARI
+    // 2. SALES CHANNEL SETTINGS
     // ========================================
     const salesChannel = await setupSalesChannel({ container, args: [] });
 
     // ========================================
-    // 3. ADMIN KULLANICISI AYARLARI
+    // 3. ADMIN USER SETTINGS
     // ========================================
     const user = await setupUser({ container, args: [] });
 
     // ========================================
-    // 4. API KEY AYARLARI
+    // 4. API KEY SETTINGS
     // ========================================
     const apiKey = await setupApiKey({ container, args: [] }, user, salesChannel);
 
     // ========================================
-    // 5. REGION VE TAX AYARLARI
+    // 5. REGION AND TAX SETTINGS
     // ========================================
     const region = await setupRegion({ container, args: [] });
 
     // ========================================
-    // 6. LOJİSTİK AYARLARI
+    // 6. LOGISTICS SETTINGS
     // ========================================
-    logger.info("\n🚚 Lojistik ayarları yapılandırılıyor...");
-    const shippingResult = await setupShipping({ container, storeId: store.id, salesChannelId: salesChannel.id, regionId: region.id });
+    logger.info('\n🚚 Configuring logistics settings...');
+    const _shippingResult = await setupShipping({
+      container,
+      _storeId: store.id,
+      salesChannelId: salesChannel.id,
+      regionId: region.id,
+    });
 
     // ========================================
-    // 7. ÜRÜN AYARLARI
+    // 7. PRODUCT SETTINGS
     // ========================================
-    logger.info("\n📦 Ürün ayarları yapılandırılıyor...");
+    logger.info('\n📦 Configuring product settings...');
     const productResult = await setupProduct({ container, args: [] });
 
     // ========================================
-    // 8. BAŞARI RAPORU
+    // 8. SUCCESS REPORT
     // ========================================
-    logger.info("\n🎉 Şentürk Kutu seed işlemi başarıyla tamamlandı!");
-    logger.info("=".repeat(60));
-    logger.info("📊 ÖZET RAPOR:");
-    logger.info(`🏪 Store: ${store?.name || 'Şentürk Kutu E-Ticaret'}`);
-    logger.info(`📢 Sales Channel: ${salesChannel?.name || 'Şentürk Kutu Satış Kanalı'}`);
-    logger.info(`👤 Admin User: ${user?.email || 'admin@senturk-kutu.com'}`);
-    logger.info(`🔑 API Key: ${apiKey?.title || 'Şentürk Kutu API Key'}`);
-    logger.info(`🌍 Region: ${region?.name || 'Türkiye'}`);
-    logger.info(`📦 Ürünler: ${productResult?.totalProducts || 8} adet`);
-    logger.info(`📁 Kategoriler: ${productResult?.totalCategories || 3} adet`);
-    logger.info("=".repeat(60));
-    logger.info("🚀 SİSTEM HAZIR!");
-    logger.info("💻 Admin Panel: http://localhost:7001");
-    logger.info("🛍️ Storefront: http://localhost:3000");
-    logger.info("💡 Ürün resimleri admin panelden yüklenebilir!");
-
+    logger.info('\n🎉 Şentürk Kutu seed process completed successfully!');
+    logger.info('='.repeat(60));
+    logger.info('📊 SUMMARY REPORT:');
+    logger.info(`Store: ${store?.name || 'Şentürk Kutu E-Commerce'}`);
+    logger.info(`Sales Channel: ${salesChannel?.name || 'Şentürk Kutu Sales Channel'}`);
+    logger.info(`Admin User: ${user?.email || 'admin@senturk-kutu.com'}`);
+    logger.info(`API Key: ${apiKey?.title || 'Şentürk Kutu API Key'}`);
+    logger.info(`Region: ${region?.name || 'Turkey'}`);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    logger.info(`Products: ${(productResult as any)?.totalProducts || 8} units`);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    logger.info(`Categories: ${(productResult as any)?.totalCategories || 3} units`);
+    logger.info('='.repeat(60));
+    logger.info('🚀 SYSTEM READY!');
+    logger.info('Admin Panel: http://localhost:7001');
+    logger.info('Storefront: http://localhost:3000');
+    logger.info('💡 Product images can be uploaded via the admin panel!');
   } catch (error) {
-    logger.error("❌ Seed hatası:", error);
-    logger.info("💡 Hata oluştu ama temel sistem çalışıyor olabilir");
-    logger.info("🔧 Hata durumunda: yarn medusa db:migrate && yarn seed");
+    logger.error('❌ Seed error:', error);
+    logger.info('💡 An error occurred but the core system might still be functional');
+    logger.info('🔧 In case of persistent errors: yarn medusa db:migrate && yarn seed');
   }
 }

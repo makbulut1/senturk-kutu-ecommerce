@@ -1,50 +1,47 @@
-import { ExecArgs } from "@medusajs/framework/types";
-import {
-  ContainerRegistrationKeys,
-  Modules,
-} from "@medusajs/framework/utils";
-import {
-  linkSalesChannelsToApiKeyWorkflow,
-} from "@medusajs/medusa/core-flows";
+import { ExecArgs } from '@medusajs/framework/types';
+import { ContainerRegistrationKeys, Modules } from '@medusajs/framework/utils';
+import { linkSalesChannelsToApiKeyWorkflow } from '@medusajs/medusa/core-flows';
 
 /**
- * API Key ayarlarını yapılandırır
- * - "Şentürk Kutu API Key" oluşturur
- * - Publishable tipinde API key oluşturur
- * - Satış kanalına bağlar
+ * Configures API Key settings
+ * - Creates "Şentürk Kutu API Key"
+ * - Creates a publishable type API key
+ * - Links it to the sales channel
  */
-export async function setupApiKey({ container }: ExecArgs, user: any, salesChannel: any) {
+export async function setupApiKey({ container }: ExecArgs, user: unknown, salesChannel: unknown) {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER);
   const apiKeyModuleService = container.resolve(Modules.API_KEY);
 
-  logger.info("🔑 API Key oluşturuluyor...");
-  
-  try {
-    // User varsa onun ID'sini kullan, yoksa system kullan
-    const [apiKey] = await apiKeyModuleService.createApiKeys([{
-      title: "Şentürk Kutu API Key",
-      type: "publishable",
-      created_by: user ? user.id : "system",
-    }]);
+  logger.info('🔑 Creating API Key...');
 
-    logger.info("✅ API Key oluşturuldu!");
+  try {
+    // If user exists use their ID, otherwise use system
+    const [apiKey] = await apiKeyModuleService.createApiKeys([
+      {
+        title: 'Şentürk Kutu API Key',
+        type: 'publishable',
+        created_by: user ? (user as any).id : 'system', // eslint-disable-line @typescript-eslint/no-explicit-any
+      },
+    ]);
+
+    logger.info('✅ API Key created!');
     logger.info(`🔑 API Key ID: ${apiKey.id}`);
     logger.info(`🔑 API Key Title: ${apiKey.title}`);
-    logger.info(`🔑 Created by: ${user ? user.email : "system"}`);
+    logger.info(`🔑 Created by: ${user ? (user as any).email : 'system'}`); // eslint-disable-line @typescript-eslint/no-explicit-any
 
-    // API Key'i satış kanalına bağla
-    logger.info("🔗 API Key'i satış kanalına bağlanıyor...");
+    // Link API Key to the sales channel
+    logger.info('🔗 Linking API Key to the sales channel...');
     await linkSalesChannelsToApiKeyWorkflow(container).run({
       input: {
         id: apiKey.id,
-        add: [salesChannel.id],
+        add: [(salesChannel as any).id], // eslint-disable-line @typescript-eslint/no-explicit-any
       },
     });
-    
-    logger.info("✅ API Key satış kanalına bağlandı!");
+
+    logger.info('✅ API Key successfully linked to the sales channel!');
     return apiKey;
-  } catch (error) {
-    logger.error("❌ API Key oluşturma hatası:", error);
-    throw error;
+  } catch (_error) {
+    logger.error('❌ API Key creation error:', _error);
+    throw _error;
   }
 }

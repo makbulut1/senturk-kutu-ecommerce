@@ -1,85 +1,87 @@
-import { ExecArgs } from "@medusajs/framework/types";
-import {
-  ContainerRegistrationKeys,
-  Modules,
-} from "@medusajs/framework/utils";
+import { ExecArgs } from '@medusajs/framework/types';
+import { ContainerRegistrationKeys, Modules } from '@medusajs/framework/utils';
 
 /**
- * Region ayarlarını yapılandırır
- * - Türkiye region'ını oluşturur
- * - TRY para birimi ile
- * - TR ülke kodu ile
- * - Tax region'ları da oluşturur (%18 KDV)
+ * Configures Region settings
+ * - Creates 'Turkey' region
+ * - With TRY currency
+ * - With TR country code
+ * - Also creates tax regions (18% VAT)
  */
 export async function setupRegion({ container }: ExecArgs) {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER);
   const regionModuleService = container.resolve(Modules.REGION);
   const taxModuleService = container.resolve(Modules.TAX);
 
-  logger.info("🌍 Regions oluşturuluyor...");
+  logger.info('🌍 Creating Regions...');
 
   try {
-    // Region kontrolü ve oluşturma
-    const [existingRegion] = await regionModuleService.listRegions({ name: "Türkiye" });
+    // Region check and creation
+    const [existingRegion] = await regionModuleService.listRegions({ name: 'Türkiye' });
 
     let region;
-    const remoteLink = container.resolve("remoteLink");
+    const remoteLink = container.resolve('remoteLink');
 
     if (!existingRegion) {
-      [region] = await regionModuleService.createRegions([{
-        name: "Türkiye",
-        currency_code: "try",
-        countries: ["tr"],
-        // Bu alan bazen v2'de direkt linklemeyebilir, o yüzden aşağıda açıkça Link modülüyle bağlıyoruz
-      }]);
-      logger.info("✅ Türkiye region'ı oluşturuldu!");
+      [region] = await regionModuleService.createRegions([
+        {
+          name: 'Türkiye',
+          currency_code: 'try',
+          countries: ['tr'],
+          // This field might not link directly in v2, so we link it explicitly using the Link module below
+        },
+      ]);
+      logger.info('✅ Turkey region created!');
     } else {
       region = existingRegion;
-      logger.info("✅ Türkiye region'ı zaten mevcut.");
+      logger.info('✅ Turkey region already exists.');
     }
 
-    // Her durumda ödeme yöntemi bağlantısını garanti et (Medusa v2 Link modülü)
+    // Guarantee payment method connection in all cases (Medusa v2 Link module)
     if (region) {
       try {
         await remoteLink.create({
           [Modules.REGION]: { region_id: region.id },
-          [Modules.PAYMENT]: { payment_provider_id: "pp_system_default" },
+          [Modules.PAYMENT]: { payment_provider_id: 'pp_system_default' },
         });
-        logger.info("✅ Türkiye region'ı için ödeme yöntemi (pp_system_default) bağlandı.");
-      } catch (e) {
-        // Zaten bağlıysa sessizce devam eder
+        logger.info('✅ Payment method (pp_system_default) linked for Turkey region.');
+      } catch (_e) {
+        // No error if already linked
+        logger.info('ℹ️ Payment method already linked for Turkey region.');
       }
     }
 
-    // Tax Regions oluşturma
-    logger.info("💰 Tax Regions oluşturuluyor...");
+    // Creating Tax Regions
+    logger.info('💰 Creating Tax Regions...');
 
     if (region) {
       try {
-        // Mevcut tax region'ları kontrol et
-        const existingTaxRegions = await taxModuleService.listTaxRegions({ country_code: "tr" });
+        // Check existing tax regions
+        const existingTaxRegions = await taxModuleService.listTaxRegions({ country_code: 'tr' });
 
         if (existingTaxRegions.length === 0) {
-          logger.info("⚠️ Tax region oluşturulamadı - Medusa V2'de farklı yapı gerekli");
-          logger.info("💡 Tax ayarları admin panelden manuel olarak yapılandırılabilir");
+          logger.info(
+            '⚠️ Tax region could not be created - different structure required in Medusa V2',
+          );
+          logger.info('💡 Tax settings can be manually configured from the admin panel');
         } else {
-          logger.info(`✅ Tax region zaten mevcut: ${existingTaxRegions.length} adet`);
+          logger.info(`✅ Tax region already exists: ${existingTaxRegions.length} items`);
         }
 
-        // Tax region'ları listele ve kontrol et
-        const taxRegions = await taxModuleService.listTaxRegions({ country_code: "tr" });
-        logger.info(`💰 Toplam TR tax region sayısı: ${taxRegions.length}`);
+        // List and check tax regions
+        const taxRegions = await taxModuleService.listTaxRegions({ country_code: 'tr' });
+        logger.info(`💰 Total TR tax region count: ${taxRegions.length}`);
       } catch (error) {
-        logger.info("⚠️ Tax region kontrol edilemedi");
-        logger.error("Tax region hatası:", error);
+        logger.info('⚠️ Could not check tax region');
+        logger.error('Tax region error:', error);
       }
     } else {
-      logger.info("⚠️ Türkiye region'ı bulunamadı, tax region oluşturulamadı");
+      logger.info('⚠️ Turkey region not found, tax region could not be created');
     }
 
     return region;
   } catch (error) {
-    logger.error("❌ Region setup hatası:", error);
+    logger.error('❌ Region setup error:', error);
     throw error;
   }
 }

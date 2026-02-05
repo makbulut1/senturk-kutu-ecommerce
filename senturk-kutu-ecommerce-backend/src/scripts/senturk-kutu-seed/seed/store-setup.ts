@@ -1,49 +1,44 @@
-import { ExecArgs } from "@medusajs/framework/types";
-import {
-  ContainerRegistrationKeys,
-  Modules,
-} from "@medusajs/framework/utils";
-import {
-  updateStoresWorkflow,
-} from "@medusajs/medusa/core-flows";
+import { ExecArgs } from '@medusajs/framework/types';
+import { ContainerRegistrationKeys, Modules } from '@medusajs/framework/utils';
+import { updateStoresWorkflow } from '@medusajs/medusa/core-flows';
 
 /**
- * Store ayarlarını yapılandırır
- * - Store adını "Şentürk Kutu E-Ticaret" olarak günceller
- * - TRY ve EUR para birimlerini destekler
+ * Configures Store settings
+ * - Updates Store name to "Şentürk Kutu E-Ticaret"
+ * - Supports TRY and EUR currencies
  */
 export async function setupStore({ container }: ExecArgs) {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER);
   const storeModuleService = container.resolve(Modules.STORE);
 
-  logger.info("🏪 Store verileri güncelleniyor...");
-  
+  logger.info('🏪 Updating store data...');
+
   try {
     const [store] = await storeModuleService.listStores();
-    
-    // Store adını Şentürk Kutu olarak değiştir
+
+    // Change Store name to Şentürk Kutu
     await updateStoresWorkflow(container).run({
       input: {
         selector: { id: store.id },
         update: {
-          name: "Şentürk Kutu E-Ticaret",
+          name: 'Şentürk Kutu E-Ticaret',
           supported_currencies: [
             {
-              currency_code: "try",
+              currency_code: 'try',
               is_default: true,
             },
             {
-              currency_code: "eur",
+              currency_code: 'eur',
             },
           ],
         },
       },
     });
 
-    logger.info("✅ Store adı 'Şentürk Kutu E-Ticaret' olarak güncellendi!");
+    logger.info("✅ Store name updated to 'Şentürk Kutu E-Ticaret'!");
     return store;
   } catch (error) {
-    logger.error("❌ Store güncelleme hatası:", error);
+    logger.error('❌ Store update error:', error);
     throw error;
   }
 }
