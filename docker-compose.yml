@@ -1,32 +1,86 @@
 services:
   postgres:
-    image: postgres:15
-    container_name: medusa-postgres
+    image: postgres:16-alpine
+    container_name: medusa-db-app
     environment:
-      POSTGRES_DB: medusa
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=medusa
     ports:
       - "5432:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     networks:
-      - medusa-network
+      - medusa-net
 
   redis:
     image: redis:7-alpine
-    container_name: medusa-redis
+    container_name: medusa-redis-app
     ports:
       - "6379:6379"
-    volumes:
-      - redis_data:/data
     networks:
-      - medusa-network
+      - medusa-net
 
-volumes:
-  postgres_data:
-  redis_data:
+  backend:
+    build:
+      context: ./senturk-kutu-ecommerce-backend
+      dockerfile: Dockerfile
+    container_name: medusa-backend-app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    ports:
+      - "9000:9000"
+    environment:
+      - NODE_ENV=development
+      - DATABASE_URL=postgres://postgres:postgres@postgres:5432/medusa?sslmode=disable
+      - PGSSLMODE=disable
+      - STORE_CORS=http://localhost:8000
+      - ADMIN_CORS=http://localhost:7000
+      - AUTH_CORS=http://localhost:7000,http://localhost:8000
+      - JWT_SECRET=supersecret
+      - COOKIE_SECRET=supersecret
+      - REDIS_URL=redis://redis:6379
+      - STOCK_LOCATION_DATABASE_URL=postgres://postgres:postgres@postgres:5432/medusa?sslmode=disable
+      - INVENTORY_DATABASE_URL=postgres://postgres:postgres@postgres:5432/medusa?sslmode=disable
+      - SALES_CHANNEL_DATABASE_URL=postgres://postgres:postgres@postgres:5432/medusa?sslmode=disable
+      - REGION_DATABASE_URL=postgres://postgres:postgres@postgres:5432/medusa?sslmode=disable
+      - USER_DATABASE_URL=postgres://postgres:postgres@postgres:5432/medusa?sslmode=disable
+      - STOREFRONT_ENV_FILE_PATH=/app/storefront/.env.local
+    volumes:
+      - ./senturk-kutu-ecommerce-backend:/app
+      - /app/node_modules
+      - ./senturk-kutu-ecommerce-storefront/.env.local:/app/storefront/.env.local
+    networks:
+      - medusa-net
+
+  storefront:
+    build:
+      context: ./senturk-kutu-ecommerce-storefront
+      dockerfile: Dockerfile
+    container_name: medusa-storefront-app
+    depends_on:
+      - backend
+    ports:
+      - "8000:8000"
+    environment:
+      - NODE_ENV=development
+      - MEDUSA_BACKEND_URL=http://backend:9000
+      - NEXT_PUBLIC_BASE_URL=http://localhost:8000
+    extra_hosts:
+      - "localhost:host-gateway"
+    volumes:
+      - ./senturk-kutu-ecommerce-storefront:/app
+      - /app/node_modules
+      - /app/.next
+    networks:
+      - medusa-net
 
 networks:
-  medusa-network:
-    driver: bridge 
+  medusa-net:
+    driver: bridge
