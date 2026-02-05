@@ -36,9 +36,11 @@ services:
       - STOCK_LOCATION_DATABASE_URL=postgres://postgres:postgres@postgres:5432/medusa?sslmode=disable
       - INVENTORY_DATABASE_URL=postgres://postgres:postgres@postgres:5432/medusa?sslmode=disable
       - SALES_CHANNEL_DATABASE_URL=postgres://postgres:postgres@postgres:5432/medusa?sslmode=disable
-      - PRODUCT_DATABASE_URL=postgres://postgres:postgres@postgres:5432/medusa?sslmode=disable
       - REGION_DATABASE_URL=postgres://postgres:postgres@postgres:5432/medusa?sslmode=disable
       - USER_DATABASE_URL=postgres://postgres:postgres@postgres:5432/medusa?sslmode=disable
+      - STOREFRONT_ENV_FILE_PATH=/app/senturk-kutu-ecommerce-storefront/.env.local
+    volumes:
+      - ../senturk-kutu-ecommerce-storefront/.env.local:/app/senturk-kutu-ecommerce-storefront/.env.local
 
 
 
@@ -47,3 +49,24 @@ services:
     container_name: medusa-redis-app
     ports:
       - "6379:6379"
+
+  storefront:
+    build:
+      context: ../senturk-kutu-ecommerce-storefront
+      dockerfile: Dockerfile
+    container_name: medusa-storefront-app
+    depends_on:
+      - medusa
+    ports:
+      - "8000:8000"
+    environment:
+      - NODE_ENV=development
+      - MEDUSA_BACKEND_URL=http://medusa:9000
+      - NEXT_PUBLIC_BASE_URL=http://localhost:8000
+    extra_hosts:
+      - "localhost:host-gateway"
+    volumes:
+      - ../senturk-kutu-ecommerce-storefront:/app
+      - /app/node_modules
+      - /app/.next
+
