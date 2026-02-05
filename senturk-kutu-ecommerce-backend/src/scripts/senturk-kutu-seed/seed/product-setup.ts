@@ -74,7 +74,7 @@ export async function setupProduct({ container }: ExecArgs) {
         handle: 'karton-kutu-25x15x15',
         description: 'Medium cardboard box - ideal for shipping and storage.',
         thumbnail:
-          'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?q=80&w=1000&auto=format&fit=crop',
+          'https://placehold.co/1000x1000/F4F4F4/1A1A1A.png?text=Senturk+Kutu',
         category_handle: 'karton-kutular',
         price: 1500,
       },
@@ -83,7 +83,7 @@ export async function setupProduct({ container }: ExecArgs) {
         handle: 'karton-kutu-30x20x20',
         description: 'Large cardboard box - ideal size for bulky items.',
         thumbnail:
-          'https://images.unsplash.com/photo-1595079676339-1534802ad6cf?q=80&w=1000&auto=format&fit=crop',
+          'https://placehold.co/1000x1000/F4F4F4/1A1A1A.png?text=Senturk+Kutu',
         category_handle: 'karton-kutular',
         price: 2500,
       },
@@ -92,7 +92,7 @@ export async function setupProduct({ container }: ExecArgs) {
         handle: 'karton-kutu-40x40x40',
         description: 'Extra large cardboard box - for moving and large items.',
         thumbnail:
-          'https://images.unsplash.com/photo-1510127034890-ba27508e9f1c?q=80&w=1000&auto=format&fit=crop',
+          'https://placehold.co/1000x1000/F4F4F4/1A1A1A.png?text=Senturk+Kutu',
         category_handle: 'karton-kutular',
         price: 4000,
       },
@@ -101,7 +101,7 @@ export async function setupProduct({ container }: ExecArgs) {
         handle: 'mukavva-kutu-40x30x25',
         description: 'Reinforced corrugated cardboard box for heavy loads.',
         thumbnail:
-          'https://images.unsplash.com/photo-1589939705384-5185137a7f0f?q=80&w=1000&auto=format&fit=crop',
+          'https://placehold.co/1000x1000/F4F4F4/1A1A1A.png?text=Senturk+Kutu',
         category_handle: 'mukavva-kutular',
         price: 4500,
       },
@@ -110,7 +110,7 @@ export async function setupProduct({ container }: ExecArgs) {
         handle: 'e-ticaret-kutusu-l',
         description: 'Stylish box with locking mechanism for e-commerce shipments.',
         thumbnail:
-          'https://images.unsplash.com/photo-1589927986089-35812388d1f4?q=80&w=1000&auto=format&fit=crop',
+          'https://placehold.co/1000x1000/F4F4F4/1A1A1A.png?text=Senturk+Kutu',
         category_handle: 'mukavva-kutular',
         price: 3500,
       },
@@ -119,7 +119,7 @@ export async function setupProduct({ container }: ExecArgs) {
         handle: 'koli-bandi-45x100',
         description: 'Strong adhesive transparent packing tape.',
         thumbnail:
-          'https://images.unsplash.com/photo-1603911327132-17552aa5944d?q=80&w=1000&auto=format&fit=crop',
+          'https://placehold.co/1000x1000/F4F4F4/1A1A1A.png?text=Senturk+Kutu',
         category_handle: 'kutu-aksesuarlari',
         price: 500,
       },
@@ -128,7 +128,7 @@ export async function setupProduct({ container }: ExecArgs) {
         handle: 'balonlu-naylon-100x50',
         description: 'High-quality bubble wrap for protection of fragile products.',
         thumbnail:
-          'https://images.unsplash.com/photo-1595079676339-1534802ad6cf?q=80&w=1000&auto=format&fit=crop',
+          'https://images.unsplash.com/photo-1533035353720-f1c6a75cd8ab?auto=format&fit=crop&q=80',
         category_handle: 'kutu-aksesuarlari',
         price: 12000,
       },
@@ -137,7 +137,7 @@ export async function setupProduct({ container }: ExecArgs) {
         handle: 'kosebent-koruyucu-1m',
         description: 'Hard cardboard edge protector for pallets and boxes.',
         thumbnail:
-          'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?q=80&w=1000&auto=format&fit=crop',
+          'https://placehold.co/1000x1000/F4F4F4/1A1A1A.png?text=Senturk+Kutu',
         category_handle: 'kutu-aksesuarlari',
         price: 300,
       },
@@ -222,6 +222,13 @@ export async function setupProduct({ container }: ExecArgs) {
         }
 
         logger.info(`✅ Product and 100 units of stock created: ${p.title}`);
+      } else {
+        // Update thumbnail for existing products
+        await (productModuleService as any).updateProducts(
+          { id: existing.id },
+          { thumbnail: p.thumbnail }
+        );
+        logger.info(`✅ Updated thumbnail for: ${p.title}`);
       }
     }
 
