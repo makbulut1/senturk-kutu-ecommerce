@@ -2,7 +2,7 @@
 
 # Clean up and restart infrastructure
 docker-compose -f ../docker-compose.yml down -v
-docker-compose -f ../docker-compose.yml up -d
+docker-compose -f ../docker-compose.yml up postgres redis -d
 
 # Determine package manager
 PM=$1
